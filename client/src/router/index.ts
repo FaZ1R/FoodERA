@@ -14,6 +14,11 @@ const routes: RouteRecordRaw[] = [
     path: '/register',
     component: () => import('@/views/Register.vue')
   },
+  // 商家入驻（公开页面，无需登录）
+  {
+    path: '/merchant-register',
+    component: () => import('@/views/MerchantRegister.vue')
+  },
   // 学生端
   {
     path: '/user',
@@ -37,6 +42,26 @@ const routes: RouteRecordRaw[] = [
         path: 'profile',
         name: '个人中心',
         component: () => import('@/views/user/Profile.vue')
+      },
+      {
+        path: 'dish/:id',
+        name: '菜品详情',
+        component: () => import('@/views/user/DishDetail.vue')
+      },
+      {
+        path: 'survey',
+        name: '满意度调研',
+        component: () => import('@/views/user/Survey.vue')
+      },
+      {
+        path: 'menu',
+        name: '校园食谱',
+        component: () => import('@/views/user/Menu.vue')
+      },
+      {
+        path: 'community',
+        name: '校园社区',
+        component: () => import('@/views/user/Community.vue')
       }
     ]
   },
@@ -58,6 +83,16 @@ const routes: RouteRecordRaw[] = [
         path: 'dishes',
         name: '菜品管理',
         component: () => import('@/views/admin/Dishes.vue')
+      },
+      {
+        path: 'merchants',
+        name: '商家管理',
+        component: () => import('@/views/admin/Merchants.vue')
+      },
+      {
+        path: 'evaluations',
+        name: '用户评价',
+        component: () => import('@/views/admin/Evaluations.vue')
       }
     ]
   }
@@ -71,8 +106,8 @@ const router = createRouter({
 // 路由守卫：未登录强制跳登录
 router.beforeEach((to, from, next) => {
   const token = window.localStorage.getItem('token')
-  // 登录和注册页不需要鉴权
-  if (to.path === '/login' || to.path === '/register') {
+  // 登录、注册和商家入驻页不需要鉴权
+  if (to.path === '/login' || to.path === '/register' || to.path === '/merchant-register') {
     next()
     return
   }

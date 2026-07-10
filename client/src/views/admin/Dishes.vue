@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref, onMounted, computed } from 'vue'
+import { ref, onMounted, computed, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { Edit, Close } from '@element-plus/icons-vue'
 import http from '../../api/http'
 
 interface Dish {
@@ -29,6 +30,14 @@ const keyword = ref('')
 const saving = ref(false)
 const showDialog = ref(false)
 const isEdit = ref(false)
+
+// ---------- inline edit state ----------
+const editingPriceId = ref<number | null>(null)
+const editingTasteId = ref<number | null>(null)
+const editPriceVal = ref('')
+const editTasteVal = ref('')
+let priceInputRef: HTMLInputElement | null = null
+let tasteInputRef: HTMLInputElement | null = null
 
 const emptyDish = (): Dish => ({
   id: 0, merchant_id: 0, name: '', category: null, taste: null, ingredients: null,
@@ -59,6 +68,59 @@ async function fetchDishes() {
   } finally { loading.value = false }
 }
 
+// ---------- inline editing ----------
+function startEditPrice(row: Dish) {
+  editingPriceId.value = row.id
+  editPriceVal.value = String(row.price || '')
+  nextTick(() => { priceInputRef?.focus(); priceInputRef?.select() })
+}
+function cancelEditPrice() { editingPriceId.value = null }
+
+async function savePrice(row: Dish) {
+  const val = parseFloat(editPriceVal.value)
+  if (isNaN(val) || val < 0) { ElMessage.warning('请输入有效价格'); return }
+  try {
+    await http.patch(`/diet/dishes/${row.id}/`, { price: val })
+    row.price = val; editingPriceId.value = null
+    ElMessage.success('价格已更新')
+  } catch { /* interceptor handles */ }
+}
+
+async function clearPrice(row: Dish) {
+  try {
+    await ElMessageBox.confirm(`清空「${row.name}」的价格？`, '提示', { type: 'info' })
+    await http.patch(`/diet/dishes/${row.id}/`, { price: 0 })
+    row.price = 0; editingPriceId.value = null
+    ElMessage.success('价格已清空')
+  } catch { /* cancelled */ }
+}
+
+function startEditTaste(row: Dish) {
+  editingTasteId.value = row.id
+  editTasteVal.value = row.taste || ''
+  nextTick(() => { tasteInputRef?.focus(); tasteInputRef?.select() })
+}
+function cancelEditTaste() { editingTasteId.value = null }
+
+async function saveTaste(row: Dish) {
+  const val = editTasteVal.value.trim()
+  try {
+    await http.patch(`/diet/dishes/${row.id}/`, { taste: val || null })
+    row.taste = val || null; editingTasteId.value = null
+    ElMessage.success('风味已更新')
+  } catch { /* interceptor handles */ }
+}
+
+async function clearTaste(row: Dish) {
+  try {
+    await ElMessageBox.confirm(`清空「${row.name}」的风味？`, '提示', { type: 'info' })
+    await http.patch(`/diet/dishes/${row.id}/`, { taste: null })
+    row.taste = null; editingTasteId.value = null
+    ElMessage.success('风味已清空')
+  } catch { /* cancelled */ }
+}
+
+// ---------- dialog ----------
 function openAdd() {
   isEdit.value = false
   form.value = emptyDish()
@@ -129,14 +191,64 @@ function categoryColor(cat: string | null) {
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="口味" width="90">
-        <template #default="{ row }">{{ row.taste || '-' }}</template>
+      <el-table-column label="口味" width="150">
+        <template #default="{ row }">
+          <div class="inline-cell" v-if="editingTasteId === row.id">
+            <el-input
+              v-model="editTasteVal"
+              size="small"
+              style="width:90px"
+              @keyup.enter="saveTaste(row)"
+              @keyup.escape="cancelEditTaste"
+              @blur="saveTaste(row)"
+            />
+            <el-button :icon="Close" size="small" circle @click="cancelEditTaste" />
+          </div>
+          <div v-else class="inline-cell display">
+            <span class="cell-text" @click="startEditTaste(row)">{{ row.taste || '-' }}</span>
+            <el-button
+              v-if="row.taste"
+              :icon="Close"
+              size="small"
+              circle
+              class="clear-btn"
+              @click.stop="clearTaste(row)"
+              title="清空风味"
+            />
+            <el-button :icon="Edit" size="small" circle class="edit-btn" @click.stop="startEditTaste(row)" title="编辑风味" />
+          </div>
+        </template>
       </el-table-column>
       <el-table-column label="热量" width="70">
         <template #default="{ row }">{{ row.calorie ? row.calorie + 'kcal' : '-' }}</template>
       </el-table-column>
-      <el-table-column label="价格" width="80">
-        <template #default="{ row }">¥{{ row.price }}</template>
+      <el-table-column label="价格" width="150">
+        <template #default="{ row }">
+          <div class="inline-cell" v-if="editingPriceId === row.id">
+            <el-input
+              v-model="editPriceVal"
+              size="small"
+              style="width:80px"
+              @keyup.enter="savePrice(row)"
+              @keyup.escape="cancelEditPrice"
+              @blur="savePrice(row)"
+            />
+            <el-button :icon="Close" size="small" circle @click="cancelEditPrice" />
+          </div>
+          <div v-else class="inline-cell display">
+            <span class="cell-text price-text" @click="startEditPrice(row)">¥{{ row.price }}</span>
+            <el-button
+              v-if="row.price > 0"
+              :icon="Close"
+              size="small"
+              circle
+              class="clear-btn"
+              @click.stop="clearPrice(row)"
+              title="清空价格"
+            />
+            <el-button :icon="Edit" size="small" circle class="edit-btn" @click.stop="startEditPrice(row)" title="编辑价格" />
+          </div>
+        </template>
       </el-table-column>
       <el-table-column label="状态" width="70">
         <template #default="{ row }">
@@ -201,4 +313,14 @@ function categoryColor(cat: string | null) {
 .bar { display:flex;align-items:center;margin-bottom:16px }
 .bar h2 { margin:0;font-size:18px;color:#303133 }
 .bar-right { margin-left:auto;display:flex;gap:12px }
+
+/* inline edit cells */
+.inline-cell { display: flex; align-items: center; gap: 4px }
+.inline-cell.display .cell-text { cursor: pointer; border-radius: 4px; padding: 2px 6px; transition: background .15s }
+.inline-cell.display .cell-text:hover { background: #ecf5ff; color: #409eff }
+.inline-cell .price-text { font-weight: 600; color: #e6a23c }
+.edit-btn, .clear-btn { opacity: 0; transition: opacity .15s }
+.inline-cell.display:hover .edit-btn { opacity: 1 }
+.inline-cell.display:hover .clear-btn { opacity: 1 }
+.clear-btn { color: #f56c6c !important; border-color: #f56c6c !important }
 </style>

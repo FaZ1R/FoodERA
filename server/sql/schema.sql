@@ -74,8 +74,10 @@ CREATE TABLE IF NOT EXISTS `meal_history` (
   `eaten_at`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '用餐时间',
   `rating`     TINYINT      NULL COMMENT '评分 1-5',
   `feedback`   VARCHAR(255) NULL COMMENT '用户反馈',
+  `type`       VARCHAR(10)  NOT NULL DEFAULT 'eaten' COMMENT 'want=想吃意向, eaten=已实际用餐',
   PRIMARY KEY (`id`),
   KEY `idx_user_time` (`user_id`, `eaten_at`),
+  KEY `idx_user_type` (`user_id`, `type`),
   KEY `idx_dish` (`dish_id`)
 ) ENGINE=InnoDB COMMENT='用餐历史';
 
@@ -90,3 +92,54 @@ CREATE TABLE IF NOT EXISTS `recommendation` (
   PRIMARY KEY (`id`),
   KEY `idx_user_time` (`user_id`, `created_at`)
 ) ENGINE=InnoDB COMMENT='推荐日志';
+
+-- ---------- 评价表 ----------
+CREATE TABLE IF NOT EXISTS `evaluation` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`    BIGINT UNSIGNED NOT NULL,
+  `rating`     TINYINT      NULL COMMENT '星级评分 1-5',
+  `feedback`   TEXT         NULL COMMENT '详细反馈/问卷答案 JSON',
+  `is_survey`  TINYINT      NOT NULL DEFAULT 0 COMMENT '0=快速评分 1=完成问卷',
+  `credits`    INT          NOT NULL DEFAULT 0 COMMENT '本次获得积分',
+  `created_at` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`),
+  KEY `idx_user_time` (`user_id`, `created_at`)
+) ENGINE=InnoDB COMMENT='用户评价';
+
+-- ---------- 社区帖子表 ----------
+CREATE TABLE IF NOT EXISTS `community_post` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`    BIGINT UNSIGNED NOT NULL COMMENT '作者',
+  `title`      VARCHAR(200) NOT NULL COMMENT '标题',
+  `content`    TEXT         NOT NULL COMMENT '正文',
+  `image`      VARCHAR(500) NULL     COMMENT '帖子配图路径',
+  `created_at` DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  `updated_at` DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_user` (`user_id`),
+  KEY `idx_created` (`created_at`)
+) ENGINE=InnoDB COMMENT='社区帖子';
+
+-- ---------- 社区评论表 ----------
+CREATE TABLE IF NOT EXISTS `community_comment` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `post_id`    BIGINT UNSIGNED NOT NULL COMMENT '帖子',
+  `user_id`    BIGINT UNSIGNED NOT NULL COMMENT '评论人',
+  `content`    TEXT         NOT NULL COMMENT '评论内容',
+  `created_at` DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  KEY `idx_post` (`post_id`),
+  KEY `idx_user` (`user_id`)
+) ENGINE=InnoDB COMMENT='社区评论';
+
+-- ---------- 社区点赞表 ----------
+CREATE TABLE IF NOT EXISTS `community_post_like` (
+  `id`         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `post_id`    BIGINT UNSIGNED NOT NULL COMMENT '帖子',
+  `user_id`    BIGINT UNSIGNED NOT NULL COMMENT '点赞人',
+  `created_at` DATETIME(6)  NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_post` (`user_id`, `post_id`),
+  KEY `idx_post` (`post_id`)
+) ENGINE=InnoDB COMMENT='社区帖子点赞';

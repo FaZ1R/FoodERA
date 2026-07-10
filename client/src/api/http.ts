@@ -22,11 +22,20 @@ http.interceptors.request.use(
 http.interceptors.response.use(
   (res: AxiosResponse) => res.data,
   (err) => {
-    const msg = err?.response?.data?.msg || err.message
-    ElMessage.error(msg)
-    if (err?.response?.status === 401) {
-      window.location.href = '/login'
+    const status = err?.response?.status
+    // 401/403 先处理：清除登录态 + 跳转登录页，不弹错误提示
+    if (status === 401 || status === 403) {
+      window.localStorage.removeItem('token')
+      window.localStorage.removeItem('role')
+      window.localStorage.removeItem('uid')
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
+      return Promise.reject(err)
     }
+    // 其他错误才弹 toast
+    const msg = err?.response?.data?.msg || err?.response?.data?.detail || err.message
+    ElMessage.error(msg)
     return Promise.reject(err)
   }
 )

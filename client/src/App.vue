@@ -1,9 +1,10 @@
 <template>
   <router-view />
+  <EvaluationModal />
 </template>
 
 <script setup lang="ts">
-// App 根组件
+import EvaluationModal from './components/EvaluationModal.vue'
 </script>
 
 <style>

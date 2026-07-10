@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '../../api/http'
 
@@ -7,6 +7,9 @@ interface MealRecord {
   id: number
   user_id: number
   dish_id: number
+  dish_name: string | null
+  dish_calorie: number | null
+  dish_price: number | null
   eaten_at: string
   rating: number | null
   feedback: string | null
@@ -15,8 +18,6 @@ interface MealRecord {
 interface Dish {
   id: number
   name: string
-  calorie: number
-  price: number
 }
 
 const records = ref<MealRecord[]>([])
@@ -26,20 +27,14 @@ const adding = ref(false)
 
 const newForm = ref({ dish_id: null as number | null, rating: null as number | null, feedback: '' })
 
-const dishMap = computed(() => {
-  const m: Record<number, Dish> = {}
-  dishes.value.forEach(d => { m[d.id] = d })
-  return m
-})
-
 onMounted(fetchData)
 
 async function fetchData() {
   loading.value = true
   try {
     const [h, d] = await Promise.all([
-      http.get<any[]>('/diet/history/'),
-      http.get<any[]>('/diet/dishes/')
+      http.get<any>('/diet/history/'),
+      http.get<any>('/diet/dishes/', { params: { page_size: 999 } })
     ])
     records.value = Array.isArray(h) ? h : (h as any).results || []
     dishes.value = Array.isArray(d) ? d : (d as any).results || []
@@ -129,12 +124,12 @@ function fmt(d: string) {
     <el-table :data="records" v-loading="loading" stripe size="default" empty-text="还没有用餐记录，去首页让 AI 推荐吧">
       <el-table-column label="菜品" min-width="140">
         <template #default="{ row }">
-          {{ dishMap[row.dish_id]?.name ?? `#${row.dish_id}` }}
+          {{ row.dish_name ?? `#${row.dish_id}` }}
         </template>
       </el-table-column>
       <el-table-column label="热量" width="80">
         <template #default="{ row }">
-          <span v-if="dishMap[row.dish_id]">{{ dishMap[row.dish_id].calorie }}kcal</span>
+          <span v-if="row.dish_calorie">{{ row.dish_calorie }}kcal</span>
           <span v-else>-</span>
         </template>
       </el-table-column>

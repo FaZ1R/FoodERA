@@ -5,6 +5,7 @@ pytest 全局配置 — 测试数据库初始化 + 公共 fixture
  - managed=False 的模型在测试中临时设为 managed=True，由 Django 自动建表
  - 使用 pytest-django 的 django_db_modify_db_settings 钩子确保在数据库创建前生效
  - 种子数据通过 fixture 注入，每次测试独立隔离
+ - 向量库全局 Mock，迫使推荐走 DB 兜底路径，避免发起真实 LLM HTTP 请求
 """
 import pytest
 
@@ -20,6 +21,15 @@ def django_db_modify_db_settings():
         app_label = model._meta.app_label
         if app_label in ("users", "diet", "rag", "stats"):
             model._meta.managed = True
+
+
+@pytest.fixture(autouse=True)
+def mock_vector_store():
+    """自动 Mock DietVectorStore.instance，迫使推荐走 DB 兜底路径，不发起真实 LLM 请求"""
+    from unittest.mock import patch
+    with patch("apps.rag.recommender.DietVectorStore.instance",
+               side_effect=RuntimeError("测试环境不加载向量库")):
+        yield
 
 
 @pytest.fixture

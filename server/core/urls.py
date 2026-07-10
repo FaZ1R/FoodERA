@@ -15,7 +15,9 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path, include
+from django.urls import path, include, re_path
+from django.conf import settings
+from django.views.static import serve
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -23,4 +25,12 @@ urlpatterns = [
     path('api/diet/',  include('apps.diet.urls')),
     path('api/rag/',   include('apps.rag.urls')),
     path('api/stats/', include('apps.stats.urls')),
+    path('api/eval/',  include('apps.evaluation.urls')),
+    path('api/community/', include('apps.community.urls')),
 ]
+
+# 开发环境：挂载 media 目录
+if settings.DEBUG:
+    urlpatterns.append(
+        re_path(r'^media/(?P<path>.*)$', serve, {'document_root': settings.MEDIA_ROOT})
+    )

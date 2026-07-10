@@ -6,6 +6,12 @@ import pytest
 from unittest.mock import patch, MagicMock
 
 
+@pytest.fixture(autouse=True)
+def mock_vector_store():
+    """覆盖全局 conftest 的 mock，本测试文件需要真实的 DietVectorStore"""
+    yield
+
+
 class TestDietVectorStoreSingleton:
     """单例模式"""
 

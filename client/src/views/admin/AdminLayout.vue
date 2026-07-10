@@ -26,7 +26,11 @@ function logout() {
 <template>
   <el-container style="height: 100vh">
     <el-aside width="200px" style="background:#304156;color:#fff">
-      <h3 style="text-align:center;padding:20px">管理员后台</h3>
+      <div style="text-align:center;padding:16px 12px">
+        <img src="/src/assets/logo.png" alt="logo" style="height:50px;width:auto;border-radius:8px" />
+        <div style="font-size:13px;font-weight:500;margin-top:6px">管理员后台</div>
+        <div style="font-size:10px;opacity:.7;margin-top:2px">告别选择困难，吃出健康未来</div>
+      </div>
       <el-menu
         background-color="#304156"
         text-color="#fff"
@@ -35,6 +39,8 @@ function logout() {
       >
         <el-menu-item index="/admin">📊 数据总览</el-menu-item>
         <el-menu-item index="/admin/dishes">🍜 菜品管理</el-menu-item>
+        <el-menu-item index="/admin/merchants">🏪 商家管理</el-menu-item>
+        <el-menu-item index="/admin/evaluations">📝 用户评价</el-menu-item>
       </el-menu>
       <div style="padding:12px">
         <el-button size="small" style="width:100%" @click="rebuild">重建向量索引</el-button>

@@ -22,7 +22,7 @@ MODEL_SNAPSHOT_DIR = os.path.join(
     HF_CACHE_DIR, "models--shibing624--text2vec-base-chinese", "snapshots"
 )
 
-INIT_TIMEOUT = 8  # 初始化超时秒数
+INIT_TIMEOUT = 60  # 初始化超时秒数
 
 
 def _model_cached() -> bool:
@@ -124,14 +124,15 @@ class DietVectorStore:
             self.dish_store.add_documents(docs)
         return len(docs)
 
-    def add_history(self, user_id: int, dish_name: str, feedback: str, rating: int):
+    def add_history(self, user_id: int, dish_name: str, feedback: str, rating: int, htype: str = "eaten"):
         try:
             self._ensure_init()
         except Exception:
             return
-        content = f"用户{user_id}在吃了{dish_name}后评价：{feedback}，评分{rating}"
+        label = "想吃" if htype == "want" else "吃过"
+        content = f"用户{user_id}{label}了{dish_name}后评价：{feedback}，评分{rating}"
         self.history_store.add_documents([
-            Document(page_content=content, metadata={"user_id": user_id})
+            Document(page_content=content, metadata={"user_id": user_id, "htype": htype})
         ])
 
     # ---------- 检索 ----------

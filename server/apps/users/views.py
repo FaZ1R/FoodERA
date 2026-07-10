@@ -15,8 +15,14 @@ class RegisterView(APIView):
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         if not serializer.is_valid():
+            # 拼字段级错误为可读消息
+            field_msgs = []
+            for field, errs in serializer.errors.items():
+                err_text = "; ".join(str(e) for e in errs)
+                field_msgs.append(f"「{field}」{err_text}")
+            msg = "注册失败：" + "；".join(field_msgs)
             return Response(
-                {"msg": "字段校验失败", "errors": serializer.errors},
+                {"msg": msg, "errors": serializer.errors},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         data = serializer.validated_data

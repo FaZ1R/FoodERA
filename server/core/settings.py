@@ -21,6 +21,10 @@ pymysql.install_as_MySQLdb()
 # 加载 .env 环境变量
 load_dotenv()
 
+# HuggingFace 离线模式（模型已缓存到本地，跳过在线检查避免超时）
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -54,6 +58,8 @@ INSTALLED_APPS = [
     'apps.diet',
     'apps.rag',
     'apps.stats',
+    'apps.evaluation',
+    'apps.community',
 ]
 
 # 禁用 URL 尾部斜杠自动重定向（POST 请求会导致 RuntimeError 500）
@@ -144,6 +150,10 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# ---------- 媒体文件（用户上传的图片等）----------
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
 # ---------- CORS / DRF / 用户模型 ----------
 CORS_ALLOW_ALL_ORIGINS = True  # 开发环境全允许
 
@@ -154,15 +164,15 @@ REST_FRAMEWORK = {
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.IsAuthenticated',
     ],
-    # 全局分页：每页最多 20 条
-    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    # 全局分页：默认每页 20 条，客户端可通过 ?page_size=N 覆盖（最大 1000）
+    'DEFAULT_PAGINATION_CLASS': 'core.pagination.FlexiblePageNumberPagination',
     'PAGE_SIZE': 20,
 }
 
 # ---------- 业务配置（从 .env 读取）----------
 CHROMA_DIR = os.getenv('CHROMA_DIR', './chroma_store')
-LLM_API_KEY = os.getenv('LLM_API_KEY', '')
-LLM_BASE_URL = os.getenv('LLM_BASE_URL', 'https://www.aritask.com')
-LLM_ENDPOINT = os.getenv('LLM_ENDPOINT', '/v1/messages')
-LLM_MODEL = os.getenv('LLM_MODEL', 'myai-chat')
+# ---------- 阿里云百炼 AI 应用 ----------
+BAILIAN_API_KEY = os.getenv('BAILIAN_API_KEY', '')
+BAILIAN_APP_ID  = os.getenv('BAILIAN_APP_ID', '')
+BAILIAN_BASE_URL = os.getenv('BAILIAN_BASE_URL', 'https://dashscope.aliyuncs.com')
 REDIS_URL = os.getenv('REDIS_URL', 'redis://127.0.0.1:6379/0')
